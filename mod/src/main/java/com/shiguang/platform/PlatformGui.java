@@ -1,5 +1,6 @@
 package com.shiguang.platform;
 
+import eu.pb4.sgui.api.ClickType;
 import eu.pb4.sgui.api.elements.GuiElementBuilder;
 import eu.pb4.sgui.api.gui.SimpleGui;
 import net.minecraft.core.BlockPos;
@@ -20,8 +21,27 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
 public final class PlatformGui {
+    private static final Map<UUID, Long> LAST_CLICK_MS = new ConcurrentHashMap<>();
+
     private PlatformGui() {}
+
+    private static boolean allowButtonClick(ServerPlayer player, ClickType type) {
+        if (type == null || type.shift || (!type.isLeft && !type.isRight)) {
+            return false;
+        }
+        long now = System.currentTimeMillis();
+        Long prev = LAST_CLICK_MS.get(player.getUUID());
+        if (prev != null && (now - prev) < 180L) {
+            return false;
+        }
+        LAST_CLICK_MS.put(player.getUUID(), now);
+        return true;
+    }
 
     private static Item item(String path) {
         return BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(path));
@@ -62,7 +82,8 @@ public final class PlatformGui {
                     .setName(Component.literal((selected ? "§a✔ " : "§c") + "§l" + p.displayName))
                     .addLoreLine(Component.literal("§7" + p.description))
                     .addLoreLine(Component.literal(selected ? "§a目前選用此樣式" : "§e點擊切換為此樣式"))
-                    .setCallback(() -> {
+                    .setCallback(type -> {
+                        if (!allowButtonClick(player, type)) return;
                         data.setPattern(p);
                         PlatformMod.PLATFORMS.save();
                         playClick(player);
@@ -81,7 +102,8 @@ public final class PlatformGui {
                 .setName(Component.literal("§d§l平台大小：" + (data.size3x3 ? "§e3x3 區塊 (48x48)" : "§b1x1 區塊 (16x16)")))
                 .addLoreLine(Component.literal("§7以平台生成器所在區塊為中心"))
                 .addLoreLine(Component.literal("§e點擊切換 1x1 / 3x3 區塊"))
-                .setCallback(() -> {
+                .setCallback(type -> {
+                    if (!allowButtonClick(player, type)) return;
                     data.size3x3 = !data.size3x3;
                     PlatformMod.PLATFORMS.save();
                     playClick(player);
@@ -92,7 +114,8 @@ public final class PlatformGui {
                 .setName(Component.literal("§d§l清空上方區域：" + (data.clearAbove ? "§a開啟" : "§c關閉")))
                 .addLoreLine(Component.literal("§7生成時清空平台上方 10 格方塊"))
                 .addLoreLine(Component.literal("§e點擊切換 開啟 / 關閉"))
-                .setCallback(() -> {
+                .setCallback(type -> {
+                    if (!allowButtonClick(player, type)) return;
                     data.clearAbove = !data.clearAbove;
                     PlatformMod.PLATFORMS.save();
                     playClick(player);
@@ -103,7 +126,8 @@ public final class PlatformGui {
                 .setName(Component.literal("§d§l填補下方區域：" + (data.fillBelow ? "§a開啟" : "§c關閉")))
                 .addLoreLine(Component.literal("§7生成時在平台下方填補 5 格石頭"))
                 .addLoreLine(Component.literal("§e點擊切換 開啟 / 關閉"))
-                .setCallback(() -> {
+                .setCallback(type -> {
+                    if (!allowButtonClick(player, type)) return;
                     data.fillBelow = !data.fillBelow;
                     PlatformMod.PLATFORMS.save();
                     playClick(player);
@@ -129,14 +153,20 @@ public final class PlatformGui {
                 .addLoreLine(Component.literal("§7一般平台全區／邊框內部／棋盤格 A"))
                 .addLoreLine(Component.literal("§a拿著允許的原版方塊點擊此格即可設定"))
                 .addLoreLine(Component.literal("§7空手右鍵：重設為石頭"))
-                .setCallback(type -> handleBlockSlot(gui, player, level, pos, data, true, type.isRight)));
+                .setCallback(type -> {
+                    if (!allowButtonClick(player, type)) return;
+                    handleBlockSlot(gui, player, level, pos, data, true, type.isRight);
+                }));
 
         gui.setSlot(38, new GuiElementBuilder(borderBlock.asItem())
                 .setName(Component.literal("§e§l邊框／次方塊：§f" + PlatformMod.blockName(borderBlock)))
                 .addLoreLine(Component.literal("§7邊框／加粗邊框外圍／棋盤格 B"))
                 .addLoreLine(Component.literal("§a拿著允許的原版方塊點擊此格即可設定"))
                 .addLoreLine(Component.literal("§7空手右鍵：重設為深板岩磚"))
-                .setCallback(type -> handleBlockSlot(gui, player, level, pos, data, false, type.isRight)));
+                .setCallback(type -> {
+                    if (!allowButtonClick(player, type)) return;
+                    handleBlockSlot(gui, player, level, pos, data, false, type.isRight);
+                }));
 
         // Orange zone (slot 41): Range preview toggle
         boolean previewActive = data.previewUntilTick > PlatformMod.getTickCount();
@@ -144,7 +174,8 @@ public final class PlatformGui {
                 .setName(Component.literal("§6§l顯示生成範圍：" + (previewActive ? "§a顯示中" : "§7已關閉")))
                 .addLoreLine(Component.literal("§7以橘色結界邊框標示生成區塊與高度"))
                 .addLoreLine(Component.literal("§e點擊切換顯示（每次持續 30 秒）"))
-                .setCallback(() -> {
+                .setCallback(type -> {
+                    if (!allowButtonClick(player, type)) return;
                     if (data.previewUntilTick > PlatformMod.getTickCount()) {
                         data.previewUntilTick = 0;
                         player.sendSystemMessage(Component.literal("§6【平台】§7已關閉範圍預覽。"));
@@ -172,7 +203,8 @@ public final class PlatformGui {
                 genBtn.addLoreLine(Component.literal("§c冷卻中：剩餘 " + cdSec + " 秒"));
             }
         }
-        gui.setSlot(43, genBtn.setCallback(() -> {
+        gui.setSlot(43, genBtn.setCallback(type -> {
+                    if (!allowButtonClick(player, type)) return;
                     playClick(player);
                     openConfirm(player, level, pos, data);
                 }));
@@ -247,7 +279,8 @@ public final class PlatformGui {
         } else {
             confirmBtn.addLoreLine(Component.literal("§7點擊立即於區塊內生成平台"));
         }
-        confirm.setSlot(11, confirmBtn.setCallback(() -> {
+        confirm.setSlot(11, confirmBtn.setCallback(type -> {
+                    if (!allowButtonClick(player, type)) return;
                     confirm.close();
                     PlatformMod.generatePlatform(level, pos, data, player);
                 }));
@@ -255,7 +288,8 @@ public final class PlatformGui {
         confirm.setSlot(15, new GuiElementBuilder(item("red_concrete"))
                 .setName(Component.literal("§c§l✖ 取消返回"))
                 .addLoreLine(Component.literal("§7返回平台設定介面"))
-                .setCallback(() -> {
+                .setCallback(type -> {
+                    if (!allowButtonClick(player, type)) return;
                     playClick(player);
                     openMain(player, level, pos, data);
                 }));

@@ -157,11 +157,22 @@ public final class PlatformGui {
                 }));
 
         // Brown zone (slot 43): Generate button -> Confirm GUI
-        gui.setSlot(43, new GuiElementBuilder(item("brown_concrete"))
+        boolean isOp = PlatformMod.isBypassOp(player);
+        long cdSec = PlatformMod.getRemainingCooldownSeconds(player);
+        GuiElementBuilder genBtn = new GuiElementBuilder(item("brown_concrete"))
                 .setName(Component.literal("§6§l✦ 生成平台"))
                 .addLoreLine(Component.literal("§7點擊進入最終確認畫面"))
-                .addLoreLine(Component.literal("§c注意：區域內現有方塊將會被清空或覆蓋！"))
-                .setCallback(() -> {
+                .addLoreLine(Component.literal("§c注意：區域內現有方塊將會被清空或覆蓋！"));
+        if (isOp) {
+            genBtn.addLoreLine(Component.literal("§a管理員權限：免消耗／無冷卻限制"));
+        } else {
+            genBtn.addLoreLine(Component.literal("§e需要消耗：").append(PlatformMod.getCostProvider().describeCost(data.size3x3)));
+            genBtn.addLoreLine(Component.literal("§7目前持有：").append(PlatformMod.getCostProvider().describePlayerBalance(player)));
+            if (cdSec > 0) {
+                genBtn.addLoreLine(Component.literal("§c冷卻中：剩餘 " + cdSec + " 秒"));
+            }
+        }
+        gui.setSlot(43, genBtn.setCallback(() -> {
                     playClick(player);
                     openConfirm(player, level, pos, data);
                 }));
@@ -209,17 +220,34 @@ public final class PlatformGui {
         }
 
         String sizeStr = data.size3x3 ? "3x3 區塊 (48x48)" : "1x1 區塊 (16x16)";
-        confirm.setSlot(13, new GuiElementBuilder(Items.TNT)
+        boolean isOp = PlatformMod.isBypassOp(player);
+        long cdSec = PlatformMod.getRemainingCooldownSeconds(player);
+        boolean hasEnough = isOp || PlatformMod.getCostProvider().hasEnough(player, data.size3x3);
+
+        GuiElementBuilder warnItem = new GuiElementBuilder(Items.TNT)
                 .setName(Component.literal("§c§l警告：區域內方塊將會被清空覆蓋！"))
                 .addLoreLine(Component.literal("§7樣式：§f" + data.getPattern().displayName + " §7(" + sizeStr + ")"))
                 .addLoreLine(Component.literal("§7上方清空 10 格：" + (data.clearAbove ? "§c會強制清空所有方塊" : "§a關閉")))
-                .addLoreLine(Component.literal("§7下方填補 5 格：" + (data.fillBelow ? "§e會填補為石頭" : "§a關閉")))
-                .addLoreLine(Component.literal("§c此操作無法復原，請確認範圍內無重要建築！")));
+                .addLoreLine(Component.literal("§7下方填補 5 格：" + (data.fillBelow ? "§e會填補為石頭" : "§a關閉")));
+        if (isOp) {
+            warnItem.addLoreLine(Component.literal("§a管理員權限：免消耗／無冷卻限制"));
+        } else {
+            warnItem.addLoreLine(Component.literal("§e本次消耗：").append(PlatformMod.getCostProvider().describeCost(data.size3x3)));
+            warnItem.addLoreLine(Component.literal("§7目前持有：").append(PlatformMod.getCostProvider().describePlayerBalance(player)));
+        }
+        warnItem.addLoreLine(Component.literal("§c此操作無法復原，請確認範圍內無重要建築！"));
+        confirm.setSlot(13, warnItem);
 
-        confirm.setSlot(11, new GuiElementBuilder(item("lime_concrete"))
-                .setName(Component.literal("§a§l✔ 確認生成平台"))
-                .addLoreLine(Component.literal("§7點擊立即於區塊內生成平台"))
-                .setCallback(() -> {
+        GuiElementBuilder confirmBtn = new GuiElementBuilder(hasEnough && cdSec == 0 ? item("lime_concrete") : item("gray_concrete"))
+                .setName(Component.literal(hasEnough && cdSec == 0 ? "§a§l✔ 確認生成平台" : "§c§l✖ 目前無法生成"));
+        if (cdSec > 0) {
+            confirmBtn.addLoreLine(Component.literal("§c生成冷卻中，剩餘 " + cdSec + " 秒"));
+        } else if (!hasEnough) {
+            confirmBtn.addLoreLine(Component.literal("§c材料不足，請補齊後再試"));
+        } else {
+            confirmBtn.addLoreLine(Component.literal("§7點擊立即於區塊內生成平台"));
+        }
+        confirm.setSlot(11, confirmBtn.setCallback(() -> {
                     confirm.close();
                     PlatformMod.generatePlatform(level, pos, data, player);
                 }));

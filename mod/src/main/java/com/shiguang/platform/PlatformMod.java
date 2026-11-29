@@ -55,6 +55,7 @@ import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class PlatformMod implements ModInitializer {
@@ -63,17 +64,23 @@ public class PlatformMod implements ModInitializer {
 
     public static PlatformManager PLATFORMS;
     public static PlatformHistory HISTORY;
+    public static PlatformSettings SETTINGS;
+    private static PlatformCostProvider COST_PROVIDER;
+    private static boolean customCostProvider = false;
     private static long tickCount = 0;
 
     private record PendingPlace(ResourceKey<Level> dim, BlockPos pos, String ownerUuid) {}
     private static final Map<PendingPlace, Integer> PENDING_PLACES = new ConcurrentHashMap<>();
     private static final Map<Integer, Long> HISTORY_PREVIEWS = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> LAST_GENERATE_MS = new ConcurrentHashMap<>();
 
     private static final DustParticleOptions ORANGE_BARRIER_DUST = new DustParticleOptions(0xFF7700, 1.5f);
 
     @Override
     public void onInitialize() {
         PlatformConfig.load();
+        SETTINGS = PlatformSettings.load();
+        COST_PROVIDER = new ItemCurrencyCostProvider(SETTINGS);
         PLATFORMS = new PlatformManager();
         HISTORY = new PlatformHistory();
 
@@ -107,6 +114,13 @@ public class PlatformMod implements ModInitializer {
             ItemStack held = player.getItemInHand(hand);
             CustomData cd = held.get(DataComponents.CUSTOM_DATA);
             if (cd != null && held.is(Items.LODESTONE) && cd.copyTag().getBooleanOr("sg_platform_core", false)) {
+                if (player instanceof ServerPlayer sp && !isBypassOp(sp)) {
+                    int active = PLATFORMS.countByOwner(sp.getUUID().toString());
+                    if (active >= SETTINGS.maxActivePerPlayer) {
+                        sp.sendOverlayMessage(Component.literal("§c【平台】每位玩家最多只能同時存在 " + SETTINGS.maxActivePerPlayer + " 個平台生成器！請先使用或破壞舊的。"));
+                        return InteractionResult.FAIL;
+                    }
+                }
                 BlockPos placePos = clickedState.canBeReplaced()
                         ? clicked
                         : clicked.relative(hitResult.getDirection());
@@ -152,7 +166,11 @@ public class PlatformMod implements ModInitializer {
                     .then(Commands.literal("reload")
                             .executes(ctx -> {
                                 PlatformConfig.load();
-                                reply(ctx.getSource(), Component.literal("§6【平台】§a已重新載入允許方塊清單（共 " + PlatformConfig.getAllowedIds().size() + " 種）。"));
+                                SETTINGS = PlatformSettings.load();
+                                if (!customCostProvider) {
+                                    COST_PROVIDER = new ItemCurrencyCostProvider(SETTINGS);
+                                }
+                                reply(ctx.getSource(), Component.literal("§6【平台】§a已重新載入設定與允許方塊清單（共 " + PlatformConfig.getAllowedIds().size() + " 種）。"));
                                 return 1;
                             }))
                     .then(Commands.literal("history")
@@ -430,7 +448,48 @@ public class PlatformMod implements ModInitializer {
         return new int[]{minX, maxX, minZ, maxZ};
     }
 
+    public static PlatformCostProvider getCostProvider() {
+        return COST_PROVIDER;
+    }
+
+    public static void setCostProvider(PlatformCostProvider provider) {
+        if (provider != null) {
+            COST_PROVIDER = provider;
+            customCostProvider = true;
+        }
+    }
+
+    public static boolean isBypassOp(ServerPlayer player) {
+        return SETTINGS != null && SETTINGS.bypassOp
+                && player.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER);
+    }
+
+    public static long getRemainingCooldownSeconds(ServerPlayer player) {
+        if (isBypassOp(player) || SETTINGS == null || SETTINGS.cooldownSeconds <= 0) return 0;
+        Long last = LAST_GENERATE_MS.get(player.getUUID());
+        if (last == null) return 0;
+        long elapsedMs = System.currentTimeMillis() - last;
+        long remainMs = SETTINGS.cooldownSeconds * 1000L - elapsedMs;
+        return remainMs > 0 ? (remainMs + 999L) / 1000L : 0;
+    }
+
     public static void generatePlatform(ServerLevel level, BlockPos corePos, PlatformData data, ServerPlayer player) {
+        if (!isBypassOp(player)) {
+            long cdSec = getRemainingCooldownSeconds(player);
+            if (cdSec > 0) {
+                player.sendSystemMessage(Component.literal("§c【平台】生成冷卻中，請等待 " + cdSec + " 秒後再試！"));
+                player.level().playSound(null, player.blockPosition(), SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.8f, 1.0f);
+                return;
+            }
+            StringBuilder costErr = new StringBuilder();
+            if (!COST_PROVIDER.charge(player, data.size3x3, costErr)) {
+                player.sendSystemMessage(Component.literal("§c【平台】" + costErr));
+                player.level().playSound(null, player.blockPosition(), SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.8f, 1.0f);
+                return;
+            }
+            LAST_GENERATE_MS.put(player.getUUID(), System.currentTimeMillis());
+        }
+
         int[] bounds = computeBounds(corePos, data.size3x3);
         int minX = bounds[0], maxX = bounds[1], minZ = bounds[2], maxZ = bounds[3];
         int py = corePos.getY();

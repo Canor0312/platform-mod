@@ -49,6 +49,15 @@ public class PlatformManager {
         return platforms;
     }
 
+    public int countByOwner(String ownerUuid) {
+        if (ownerUuid == null || ownerUuid.isEmpty()) return 0;
+        int count = 0;
+        for (PlatformData d : platforms.values()) {
+            if (ownerUuid.equals(d.ownerUuid)) count++;
+        }
+        return count;
+    }
+
     public void load() {
         if (!Files.exists(SAVE_PATH)) return;
         try {

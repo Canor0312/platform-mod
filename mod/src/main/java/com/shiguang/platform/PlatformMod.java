@@ -484,7 +484,7 @@ public class PlatformMod implements ModInitializer {
         Display.ItemDisplay disp = new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY, level);
         disp.setPos(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
         disp.setItemTransform(ItemDisplayContext.NONE);
-        disp.setTransformation(new Transformation(new Vector3f(0, 0, 0), new Quaternionf(), new Vector3f(1.002f, 1.002f, 1.002f), new Quaternionf()));
+        disp.setTransformation(new Transformation(new Vector3f(0, 0, 0), new Quaternionf(), new Vector3f(1.03f, 1.03f, 1.03f), new Quaternionf()));
         disp.setBrightnessOverride(new Brightness(14, 14));
         disp.setNoGravity(true);
         disp.addTag("platform.core_visual");

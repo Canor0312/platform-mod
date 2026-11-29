@@ -18,8 +18,10 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
 
 import java.util.Map;
 import java.util.UUID;
@@ -252,6 +254,7 @@ public final class PlatformGui {
 
         ItemStack filler = new GuiElementBuilder(item("black_stained_glass_pane"))
                 .setName(Component.literal(" "))
+                .setComponent(DataComponents.TOOLTIP_DISPLAY, new TooltipDisplay(true, new ReferenceLinkedOpenHashSet<>()))
                 .asStack();
         for (int i = 0; i < 27; i++) {
             confirm.setSlot(i, filler);

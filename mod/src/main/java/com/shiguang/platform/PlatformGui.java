@@ -225,6 +225,12 @@ public final class PlatformGui {
             return;
         }
 
+        if (carried.has(DataComponents.CUSTOM_DATA) || carried.has(DataComponents.ITEM_MODEL)) {
+            player.sendSystemMessage(Component.literal("§c【平台】僅限使用純原版方塊，無法使用自製／模組物品！"));
+            player.level().playSound(null, player.blockPosition(), SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.8f, 1.0f);
+            return;
+        }
+
         Block block = Block.byItem(carried.getItem());
         if (!PlatformConfig.isAllowed(block)) {
             player.sendSystemMessage(Component.literal("§c【平台】此方塊不在允許清單內！僅限石頭、鵝卵石、砂岩、石磚、深板岩磚與各色混凝土等（可於 config/platform/allowed_blocks.txt 增減）。"));

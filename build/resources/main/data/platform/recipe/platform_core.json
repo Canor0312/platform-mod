@@ -1,0 +1,41 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ISI",
+    "SRS",
+    "ISI"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "S": "minecraft:smooth_stone",
+    "R": "minecraft:redstone_block"
+  },
+  "result": {
+    "id": "minecraft:lodestone",
+    "count": 1,
+    "components": {
+      "minecraft:item_model": "platform:platform_core",
+      "minecraft:custom_name": {
+        "text": "✦ 平台生成器",
+        "color": "gold",
+        "bold": true,
+        "italic": false
+      },
+      "minecraft:lore": [
+        {
+          "text": "放置後右鍵開啟設定介面",
+          "color": "gray",
+          "italic": false
+        },
+        {
+          "text": "可依區塊生成 1x1 或 3x3 平台",
+          "color": "yellow",
+          "italic": false
+        }
+      ],
+      "minecraft:custom_data": {
+        "sg_platform_core": true
+      }
+    }
+  }
+}

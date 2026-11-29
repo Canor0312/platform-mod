@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "platform",
+  "version": "${version}",
+  "name": "Platform",
+  "description": "工業風格區塊平台生成器，支援邊框、一般、棋盤與加粗邊框四種樣式、1x1/3x3 區塊生成與範圍結界預覽。",
+  "authors": ["Escanor0312"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.shiguang.platform.PlatformMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.0",
+    "minecraft": "~26.3",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

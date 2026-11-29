@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
@@ -75,6 +76,20 @@ public class PlatformMod implements ModInitializer {
         PlatformConfig.load();
         PLATFORMS = new PlatformManager();
         HISTORY = new PlatformHistory();
+
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            var book = handler.player.getRecipeBook();
+            boolean added = false;
+            for (var holder : server.getRecipeManager().getRecipes()) {
+                if (holder.id().identifier().getNamespace().equals(MOD_ID) && !book.contains(holder.id())) {
+                    book.add(holder.id());
+                    added = true;
+                }
+            }
+            if (added) {
+                book.sendInitialRecipeBook(handler.player);
+            }
+        });
 
         UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
             if (world.isClientSide() || hand != InteractionHand.MAIN_HAND) {

@@ -14,11 +14,6 @@
 
 > 可直接至右側 **[Releases](https://github.com/Canor0312/platform-mod/releases)** 下載編譯好的 `platform-1.0.0.jar` 與 `PlatformRP.zip`。
 
-### 伺服器材質包推播（ServerResourcePackManager）
-- **下載 URL**：`https://raw.githubusercontent.com/Canor0312/platform-mod/main/resourcepack/PlatformRP.zip`
-- **SHA-1 URL**：`https://raw.githubusercontent.com/Canor0312/platform-mod/main/resourcepack/sha1.txt`
-- **SHA-1**：`7186b51f4f47a1d766b6deb85c10c7bcc751c226`
-
 ---
 
 ## 主要功能
@@ -53,12 +48,3 @@
   - `/platform preview <編號>` — 亮出指定紀錄的影響範圍 20 秒
   - `/platform restore <編號>` — 還原指定紀錄生成前的所有方塊與容器資料
 
----
-
-## 自行編譯
-
-```bash
-./gradlew build
-```
-
-編譯產物位於 `build/libs/platform-1.0.0.jar`。
